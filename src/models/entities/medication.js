@@ -1,5 +1,5 @@
 import { DataTypes } from 'sequelize';
-import { dateTime } from '../../utils/formatters/date-time';
+import { dateTime } from '../../utils/formatters/date-time.js';
 
 const DATE_FIELDS = [
     'hourfirstdose',

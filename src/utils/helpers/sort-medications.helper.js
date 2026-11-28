@@ -1,5 +1,5 @@
 import { isAfter, isBefore, differenceInMinutes, parseISO } from 'date-fns';
-import { dateTime } from '../formatters/date-time';
+import { dateTime } from '../formatters/date-time.js';
 
 const getMinutesOfDay = (timestamp) => {
     if (!timestamp) return Infinity;
