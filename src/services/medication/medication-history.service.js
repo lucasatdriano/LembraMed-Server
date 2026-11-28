@@ -22,9 +22,10 @@ export class MedicationHistoryService {
             where.scheduleddate = {};
 
             if (startDate)
-                where.scheduleddate[Op.gte] = dateTime.now(startDate);
+                where.scheduleddate[Op.gte] = dateTime.startOfDay(startDate);
 
-            if (endDate) where.scheduleddate[Op.lte] = dateTime.now(endDate);
+            if (endDate)
+                where.scheduleddate[Op.lte] = dateTime.endOfDay(endDate);
         }
 
         if (doseStatus && doseStatus !== 'all') {

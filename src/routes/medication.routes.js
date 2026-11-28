@@ -10,12 +10,14 @@ import {
     cancelPendingDose,
     updateMedication,
     deleteMedication,
+    findAllActive,
 } from '../controllers/medication.controller.js';
 
 const router = express.Router();
 router.use(authenticateToken);
 
 router.get('/search', asyncHandler(findMedications));
+router.get('/medicationsActive', asyncHandler(findAllActive));
 router.get('/:medicationid', asyncHandler(getMedicationById));
 router.get('/:medicationid/history', asyncHandler(getMedicationHistory));
 router.post('/', asyncHandler(createMedication));

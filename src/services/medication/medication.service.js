@@ -63,6 +63,26 @@ export class MedicationService {
         return medication;
     }
 
+    static async findAllActiveMedications(userId) {
+        return MedicationRepository.findAll({
+            where: {
+                userid: userId,
+                status: true,
+                pendingconfirmation: false,
+                hournextdose: {
+                    [Op.ne]: null,
+                },
+            },
+            include: [
+                {
+                    association: 'doseinterval',
+                    attributes: ['id', 'intervalinhours'],
+                },
+            ],
+            order: [['hournextdose', 'ASC']],
+        });
+    }
+
     static async createMedication(userId, data) {
         const { name, hourfirstdose, periodstart, periodend, intervalinhours } =
             data;

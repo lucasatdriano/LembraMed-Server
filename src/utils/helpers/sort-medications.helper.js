@@ -1,12 +1,13 @@
 import { isAfter, isBefore, differenceInMinutes, parseISO } from 'date-fns';
+import { dateTime } from '../formatters/date-time';
 
 const getMinutesOfDay = (timestamp) => {
     if (!timestamp) return Infinity;
 
     const date =
         typeof timestamp === 'string' ? parseISO(timestamp) : timestamp;
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
+    const [hours, minutes] = dateTime.toTimeString(date).split(':').map(Number);
+
     return hours * 60 + minutes;
 };
 
@@ -82,16 +83,12 @@ export const formatDoseTime = (timestamp, format = 'HH:mm') => {
 
     const date =
         typeof timestamp === 'string' ? parseISO(timestamp) : timestamp;
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
 
-    if (format === 'HH:mm') return `${hours}:${minutes}`;
-    if (format === 'HH:mm:ss') {
-        const seconds = String(date.getSeconds()).padStart(2, '0');
-        return `${hours}:${minutes}:${seconds}`;
+    if (format === 'HH:mm' || format === 'HH:mm:ss') {
+        return dateTime.format(date, format);
     }
 
-    return date.toLocaleString();
+    return date.toLocaleString('pt-BR', { timeZone: dateTime.timeZone });
 };
 
 export const groupMedicationsByPriority = (
@@ -119,11 +116,8 @@ export const isTodaysDoseTaken = (
 ) => {
     if (!medicationHistory || !Array.isArray(medicationHistory)) return false;
 
-    const today = new Date(currentDate);
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const today = dateTime.startOfDay(currentDate);
+    const tomorrow = new Date(dateTime.endOfDay(currentDate).getTime() + 1);
 
     return medicationHistory.some(
         (history) =>

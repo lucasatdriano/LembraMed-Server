@@ -5,6 +5,15 @@ import { AppError } from '../utils/errors/app.error.js';
 import { validationMedication } from '../utils/validations/medication.validation.js';
 import { logger } from '../utils/logger.js';
 
+export async function findAllActive(req, res) {
+    const userId = req.user.userId;
+
+    const medications =
+        await MedicationService.findAllActiveMedications(userId);
+
+    return res.status(200).json({ medications });
+}
+
 export async function findMedications(req, res) {
     const { search, page = 1, limit = 20 } = req.query;
     const userId = req.user.userId;

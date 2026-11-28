@@ -1,4 +1,15 @@
 import { DataTypes } from 'sequelize';
+import { dateTime } from '../../utils/formatters/date-time';
+
+const DATE_FIELDS = [
+    'hourfirstdose',
+    'hournextdose',
+    'periodstart',
+    'periodend',
+    'pendinguntil',
+    'createdat',
+    'updatedat',
+];
 
 export default (sequelize) => {
     const Medication = sequelize.define(
@@ -83,6 +94,18 @@ export default (sequelize) => {
             tableName: 'tbmedications',
         },
     );
+
+    Medication.prototype.toJSON = function () {
+        const values = { ...this.get() };
+
+        for (const field of DATE_FIELDS) {
+            if (field in values) {
+                values[field] = dateTime.toISOWithTimezone(values[field]);
+            }
+        }
+
+        return values;
+    };
 
     return Medication;
 };

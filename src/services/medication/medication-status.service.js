@@ -1,10 +1,10 @@
 import { Op } from 'sequelize';
 import { MedicationRepository } from '../../repositories/medication.repository.js';
+import { dateTime } from '../../utils/formatters/date-time.js';
 
 export class MedicationStatusService {
     static async markExpiredAsInactive(now) {
-        const startOfDay = new Date(now);
-        startOfDay.setHours(0, 0, 0, 0);
+        const startOfDay = dateTime.startOfDay(now);
 
         const medications = await MedicationRepository.findAll({
             where: {

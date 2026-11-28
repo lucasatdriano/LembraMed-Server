@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
 import { models } from '../models/index.js';
+import { dateTime } from '../utils/formatters/date-time.js';
 
 export class MedicationRepository {
     static findAll(options) {
@@ -46,11 +47,11 @@ export class MedicationRepository {
     }
 
     static findExpired(now) {
-        const startOfDay = new Date(now);
-        startOfDay.setHours(0, 0, 0, 0);
+        const startOfToday = dateTime.startOfDay(now);
 
-        const deleteAfter = new Date(startOfDay);
-        deleteAfter.setDate(deleteAfter.getDate() - 1);
+        const deleteAfter = dateTime.startOfDay(
+            new Date(startOfToday.getTime() - 1),
+        );
 
         return models.Medication.findAll({
             where: {
@@ -63,8 +64,7 @@ export class MedicationRepository {
     }
 
     static findExpiredForNotification(now) {
-        const startOfDay = new Date(now);
-        startOfDay.setHours(0, 0, 0, 0);
+        const startOfDay = dateTime.startOfDay(now);
 
         return models.Medication.findAll({
             where: {
@@ -102,13 +102,7 @@ export class MedicationRepository {
     static extractTimeFromTimestamp(timestamp) {
         if (!timestamp) return null;
 
-        const date =
-            typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
-
-        const hours = String(date.getHours()).padStart(2, '0');
-        const minutes = String(date.getMinutes()).padStart(2, '0');
-
-        return `${hours}:${minutes}`;
+        return dateTime.extractTime(timestamp);
     }
 
     static create(data) {

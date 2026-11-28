@@ -156,16 +156,12 @@ export class MedicationDoseService {
         });
 
         const formatted = pendingUntil.toLocaleString('pt-BR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
+            timeZone: dateTime.timeZone,
         });
 
         return {
             message: `Dose registrada até ${formatted}`,
-            pendingUntil: pendingUntil,
+            pendingUntil: dateTime.toISOWithTimezone(pendingUntil),
             pendingUntilFormatted: formatted,
             expiresIn: '3 minutos',
         };

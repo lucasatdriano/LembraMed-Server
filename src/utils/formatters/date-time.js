@@ -1,27 +1,38 @@
-import { toZonedTime, format as formatWithTimezone } from 'date-fns-tz';
-import { startOfDay as startOfDayFns, endOfDay as endOfDayFns } from 'date-fns';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 const TIMEZONE = 'America/Sao_Paulo';
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const HAS_OFFSET_REGEX = /(Z|[+-]\d{2}:?\d{2})$/i;
 
 export const dateTime = {
+    timeZone: TIMEZONE,
+
     now(date = Date.now()) {
-        return toZonedTime(new Date(date), TIMEZONE);
+        return new Date(date);
+    },
+
+    toDateString(date) {
+        if (typeof date === 'string' && DATE_ONLY_REGEX.test(date)) return date;
+
+        return formatInTimeZone(new Date(date), TIMEZONE, 'yyyy-MM-dd');
     },
 
     startOfDay(date) {
         if (!date) return null;
 
-        const parsed = this.parseDateOnly(date);
-
-        return startOfDayFns(parsed);
+        return fromZonedTime(
+            `${this.toDateString(date)}T00:00:00.000`,
+            TIMEZONE,
+        );
     },
 
     endOfDay(date) {
         if (!date) return null;
 
-        const parsed = this.parseDateOnly(date);
-
-        return endOfDayFns(parsed);
+        return fromZonedTime(
+            `${this.toDateString(date)}T23:59:59.999`,
+            TIMEZONE,
+        );
     },
 
     format(date, formatStr = 'yyyy-MM-dd HH:mm:ss') {
@@ -31,17 +42,13 @@ export const dateTime = {
 
         if (isNaN(parsed.getTime())) return null;
 
-        return formatWithTimezone(parsed, formatStr, {
-            timeZone: TIMEZONE,
-        });
+        return formatInTimeZone(parsed, TIMEZONE, formatStr);
     },
 
     toTimeString(date) {
         if (!date) return null;
 
-        return formatWithTimezone(date, 'HH:mm', {
-            timeZone: TIMEZONE,
-        });
+        return formatInTimeZone(date, TIMEZONE, 'HH:mm');
     },
 
     timeStringToDate(timeString, baseDate = null) {
@@ -49,26 +56,18 @@ export const dateTime = {
             return null;
         }
 
-        const base = baseDate ? this.now(baseDate) : this.now();
-        const [hours, minutes] = timeString.split(':').map(Number);
+        const base = baseDate ? new Date(baseDate) : new Date();
+        const date = formatInTimeZone(base, TIMEZONE, 'yyyy-MM-dd');
+        const [hours, minutes] = timeString.split(':');
 
-        const adjustedDate = new Date(base);
-        adjustedDate.setHours(hours, minutes, 0, 0);
-
-        return adjustedDate;
+        return fromZonedTime(
+            `${date}T${hours.padStart(2, '0')}:${minutes}:00`,
+            TIMEZONE,
+        );
     },
 
     isSameTime(date1, date2) {
         return this.toTimeString(date1) === this.toTimeString(date2);
-    },
-
-    parseDateOnly(date) {
-        if (typeof date === 'string' && date.length === 10) {
-            const [year, month, day] = date.split('-').map(Number);
-            return new Date(year, month - 1, day);
-        }
-
-        return date;
     },
 
     toTimestamp(value, referenceDate = null) {
@@ -77,12 +76,13 @@ export const dateTime = {
         if (value instanceof Date) return value;
 
         if (typeof value === 'string' && value.includes('T')) {
-            return new Date(value);
+            return HAS_OFFSET_REGEX.test(value)
+                ? new Date(value)
+                : fromZonedTime(value, TIMEZONE);
         }
 
         if (typeof value === 'string' && value.includes(':')) {
-            const base = referenceDate ? new Date(referenceDate) : this.now();
-            return this.timeStringToDate(value, base);
+            return this.timeStringToDate(value, referenceDate);
         }
 
         if (typeof value === 'number') {
@@ -109,9 +109,7 @@ export const dateTime = {
 
         if (isNaN(date.getTime())) return null;
 
-        return formatWithTimezone(date, "yyyy-MM-dd'T'HH:mm:ssXXX", {
-            timeZone: TIMEZONE,
-        });
+        return formatInTimeZone(date, TIMEZONE, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX");
     },
 
     extractTime(timestamp) {

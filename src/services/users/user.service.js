@@ -46,7 +46,7 @@ export class UserService {
         await DeviceRepository.findOrCreateDevice(
             deviceId,
             deviceName?.trim() ||
-                `Dispositivo ${dateTime.now().toLocaleDateString('pt-BR')}`,
+                `Dispositivo ${dateTime.format(dateTime.now(), 'dd/MM/yyyy')}`,
         );
 
         await DeviceRepository.updateLastSeen(deviceId, dateTime.now());

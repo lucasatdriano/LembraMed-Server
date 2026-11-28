@@ -1,5 +1,4 @@
 import cron from 'node-cron';
-import { dateTime } from '../../utils/formatters/date-time.js';
 
 import { MedicationRecoveryService } from '../medication/medication-recovery.service.js';
 import { MedicationStatusService } from '../medication/medication-status.service.js';
@@ -8,13 +7,14 @@ import { MedicationMissedDoseService } from '../medication/medication-missed-dos
 import { MedicationPendingDoseService } from '../medication/medication-pending-dose.service.js';
 import medicationNotificationScheduler from './medication-notification.scheduler.js';
 
+import { dateTime } from '../../utils/formatters/date-time.js';
 import { logger } from '../../utils/logger.js';
 
 class MedicationScheduler {
     constructor() {
         this.isInitialized = false;
         this.executionCount = 0;
-        this.timeZone = 'America/Sao_Paulo';
+        this.timeZone = dateTime.timeZone;
     }
 
     init() {
