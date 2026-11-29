@@ -52,10 +52,3 @@ export const calculateNextDoseFromLastTaken = (
 const resolveNow = (referenceDate) => {
     return referenceDate ? dateTime.now(referenceDate) : dateTime.now();
 };
-
-export const extractTimeFromTimestamp = (timestamp) => {
-    if (!timestamp) return null;
-    const date =
-        typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
-    return dateTime.format(date, 'HH:mm:ss');
-};

@@ -99,12 +99,6 @@ export class MedicationRepository {
         return doseDate;
     }
 
-    static extractTimeFromTimestamp(timestamp) {
-        if (!timestamp) return null;
-
-        return dateTime.extractTime(timestamp);
-    }
-
     static create(data) {
         return models.Medication.create(data);
     }
