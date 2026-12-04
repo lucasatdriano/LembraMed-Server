@@ -336,7 +336,7 @@
  *             schema:
  *               $ref: '#/components/schemas/Medication'
  *       400:
- *         description: Erro de validação (ex.: período inválido, horário da primeira dose fora do período, etc.)
+ *         description: "Erro de validação (ex.: período inválido, horário da primeira dose fora do período, etc.)"
  */
 
 /**
