@@ -1,6 +1,6 @@
 {
     "$schema": "https://unpkg.com/knip@5/schema.json",
-    "entry": ["src/server.js"],
+    "entry": ["src/server.js", "src/**/*.test.js"],
     "project": ["**/*.js"],
     "ignore": ["node_modules/**", "src/docs/swagger/**"],
     "ignoreDependencies": ["lembramed-server"]

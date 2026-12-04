@@ -97,7 +97,11 @@ export class MedicationService {
         const now = new Date();
 
         const firstDoseDate = dateTime.toTimestamp(hourfirstdose, now);
-        const nextDoseDate = dateTime.toTimestamp(hourfirstdose, now);
+        const nextDoseDate = calculateNextSchedule(
+            firstDoseDate,
+            doseInterval.intervalinhours,
+            now,
+        );
 
         return MedicationRepository.create({
             name: name.toLowerCase().trim(),
@@ -192,7 +196,13 @@ export class MedicationService {
         }
 
         if (hournextdose) {
-            updates.hournextdose = dateTime.toTimestamp(hournextdose);
+            const nextDose = dateTime.toTimestamp(hournextdose);
+            const interval =
+                intervalinhours ?? medication.doseinterval?.intervalinhours;
+
+            updates.hournextdose = interval
+                ? calculateNextSchedule(nextDose, interval, new Date())
+                : nextDose;
         }
 
         if (

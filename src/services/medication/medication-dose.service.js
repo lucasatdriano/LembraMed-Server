@@ -5,6 +5,7 @@ import { AppError } from '../../utils/errors/app.error.js';
 import { logger } from '../../utils/logger.js';
 import { MedicationHistoryRepository } from '../../repositories/medication-history.repository.js';
 import { calculateNextDoseFromLastTaken } from '../../utils/helpers/medication-time.helper.js';
+import { MedicationMissedDoseService } from './medication-missed-dose.service.js';
 
 export class MedicationDoseService {
     static async confirmDose(medication, taken = true) {
@@ -112,8 +113,21 @@ export class MedicationDoseService {
 
         const toleranceInMinutes = calculateDoseTolerance(intervalInHours);
 
-        if (diffMinutes > toleranceInMinutes) {
-            throw new AppError('Esta dose já está perdida', 400);
+        if (diffMinutes < -toleranceInMinutes) {
+            const nextDoseTime =
+                await MedicationMissedDoseService.registerMissedDose(
+                    medication,
+                    now,
+                );
+
+            const nextDoseText = nextDoseTime
+                ? ` A próxima dose é ${dateTime.format(nextDoseTime, "dd/MM/yyyy 'às' HH:mm")}.`
+                : '';
+
+            throw new AppError(
+                `Esta dose já está perdida.${nextDoseText}`,
+                400,
+            );
         }
 
         const lastDose = await MedicationHistoryRepository.findLast(
@@ -164,6 +178,7 @@ export class MedicationDoseService {
             pendingUntil: dateTime.toISOWithTimezone(pendingUntil),
             pendingUntilFormatted: formatted,
             expiresIn: '3 minutos',
+            medication,
         };
     }
 
@@ -181,6 +196,6 @@ export class MedicationDoseService {
             pendinguntil: null,
         });
 
-        return { message: 'Confirmação cancelada' };
+        return { message: 'Confirmação cancelada', medication };
     }
 }

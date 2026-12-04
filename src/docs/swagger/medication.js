@@ -2,7 +2,17 @@
  * @swagger
  * tags:
  *   name: Medications
- *   description: Gerenciamento de medicamentos
+ *   description: |
+ *     Gerenciamento de medicamentos.
+ *
+ *     **Datas e horários**
+ *     - O banco guarda tudo em UTC (instante absoluto).
+ *     - Nas respostas, as datas saem em ISO 8601 no horário de Brasília
+ *       (America/Sao_Paulo), com offset `-03:00`.
+ *       Ex.: `2026-11-27T16:00:00.000-03:00` (mesmo instante de `2026-11-27T19:00:00.000Z`).
+ *     - Nas requisições, horários aceitos: `HH:mm` (horário de Brasília),
+ *       ISO sem offset (horário de Brasília) ou ISO com `Z`/`-03:00` (instante absoluto).
+ *     - Datas de período (`periodstart`/`periodend`) são enviadas como `YYYY-MM-DD`.
  */
 
 /**
@@ -15,38 +25,56 @@
  *         id:
  *           type: string
  *           format: uuid
+ *           description: ID único do medicamento
  *         name:
  *           type: string
+ *           description: Nome do medicamento
  *         hourfirstdose:
  *           type: string
+ *           format: date-time
+ *           description: Horário da primeira dose (horário de Brasília, offset -03:00)
  *         hournextdose:
  *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Horário da próxima dose (horário de Brasília, offset -03:00)
  *         periodstart:
  *           type: string
- *           format: date
+ *           format: date-time
+ *           nullable: true
+ *           description: Início do período (00:00 de Brasília do dia informado)
  *         periodend:
  *           type: string
- *           format: date
+ *           format: date-time
+ *           nullable: true
+ *           description: Fim do período (23:59:59 de Brasília do dia informado)
  *         status:
  *           type: boolean
+ *           description: Indica se o medicamento está ativo (true) ou finalizado (false)
  *         pendingconfirmation:
  *           type: boolean
+ *           description: Indica se há uma dose pendente de confirmação
  *         pendinguntil:
- *           type: number
- *           nullable: true
- *         lasttakentime:
  *           type: string
+ *           format: date-time
  *           nullable: true
+ *           description: Até quando a confirmação pendente vale (offset -03:00)
  *         createdat:
  *           type: string
  *           format: date-time
+ *           description: Data de criação do registro
+ *         updatedat:
+ *           type: string
+ *           format: date-time
+ *           description: Data da última atualização do registro
  *         doseinterval:
  *           type: object
+ *           description: Intervalo de dosagem do medicamento
  *           properties:
  *             id:
  *               type: number
  *             intervalinhours:
- *               type: number
+ *               type: integer
  *
  *     MedicationHistory:
  *       type: object
@@ -66,11 +94,11 @@
  *           type: string
  *           format: date-time
  *           nullable: true
- *           description: Data/hora real em que o usuário tomou a medicação
+ *           description: Data/hora real em que o usuário tomou a medicação (offset -03:00)
  *         scheduleddate:
  *           type: string
  *           format: date-time
- *           description: Data/hora programada para a dose ser tomada
+ *           description: Data/hora programada para a dose ser tomada (offset -03:00)
  *         createdat:
  *           type: string
  *           format: date-time
@@ -105,32 +133,49 @@
  *       properties:
  *         name:
  *           type: string
+ *           description: Nome do medicamento
  *         hourfirstdose:
  *           type: string
+ *           description: |
+ *             Horário da primeira dose, no horário de Brasília. Aceita `HH:mm`
+ *             ou ISO 8601 (sem offset = Brasília; com `Z`/`-03:00` = instante absoluto).
+ *             A próxima dose (`hournextdose`) é calculada somando o intervalo
+ *             até ficar no futuro (ex.: 16:00 às 18h com intervalo de 4h => 20:00;
+ *             com intervalo de 24h => 16:00 do dia seguinte).
  *         periodstart:
  *           type: string
  *           format: date
+ *           description: Data de início do período (00:00 de Brasília do dia informado)
  *         periodend:
  *           type: string
  *           format: date
+ *           description: Data de término do período (23:59 de Brasília do dia informado)
  *         intervalinhours:
- *           type: number
+ *           type: integer
+ *           description: Intervalo de dosagem do medicamento
  *
  *     UpdateMedicationRequest:
  *       type: object
  *       properties:
  *         name:
  *           type: string
+ *           description: Nome do medicamento
  *         hournextdose:
  *           type: string
+ *           description: |
+ *             Horário da próxima dose, no horário de Brasília. Aceita `HH:mm`
+ *             ou ISO 8601 (sem offset = Brasília; com `Z`/`-03:00` = instante absoluto).
  *         periodstart:
  *           type: string
  *           format: date
+ *           description: Data de início do período (00:00 de Brasília do dia informado)
  *         periodend:
  *           type: string
  *           format: date
+ *           description: Data de término do período (23:59 de Brasília do dia informado)
  *         intervalinhours:
- *           type: number
+ *           type: integer
+ *           description: Intervalo de dosagem do medicamento
  *
  *     MedicationListResponse:
  *       type: object
@@ -290,6 +335,8 @@
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Medication'
+ *       400:
+ *         description: Erro de validação (ex.: período inválido, horário da primeira dose fora do período, etc.)
  */
 
 /**
@@ -324,7 +371,13 @@
  *                 expiresIn:
  *                   type: string
  *       400:
- *         description: Fora da janela de confirmação
+ *         description: |
+ *           Fora da janela de confirmação:
+ *           - mais de 15 minutos antes do horário da dose;
+ *           - dose perdida (passou da tolerância de 25% do intervalo): a dose é
+ *             registrada como perdida, a próxima dose é atualizada e a mensagem
+ *             informa o novo horário;
+ *           - intervalo mínimo desde a última dose ainda não atingido.
  *       404:
  *         description: Medicamento não encontrado
  */
@@ -355,6 +408,8 @@
  *                 message:
  *                   type: string
  *                   example: "Confirmação cancelada"
+ *                 medication:
+ *                   $ref: '#/components/schemas/Medication'
  */
 
 /**

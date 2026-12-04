@@ -6,7 +6,8 @@
     "scripts": {
         "dev": "npx nodemon src/server.js",
         "start": "node src/server.js",
-        "check": "npx knip"
+        "check": "npx knip",
+        "test": "node --test src/utils/formatters/date-time.test.js"
     },
     "dependencies": {
         "bcryptjs": "^3.0.2",

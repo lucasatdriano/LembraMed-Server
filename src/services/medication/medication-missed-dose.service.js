@@ -8,57 +8,63 @@ export class MedicationMissedDoseService {
         const medications = await MedicationRepository.findActive();
 
         for (const medication of medications) {
-            const nextDose = MedicationRepository.getNextDoseDate(
+            await MedicationMissedDoseService.registerMissedDose(
                 medication,
                 now,
+                taken,
             );
-
-            if (!nextDose) continue;
-
-            const tolerance = calculateDoseTolerance(
-                medication.doseinterval.intervalinhours,
-            );
-
-            const diffMinutes =
-                (now.getTime() - nextDose.getTime()) / (60 * 1000);
-
-            if (diffMinutes <= tolerance) continue;
-
-            const existingRecord =
-                await MedicationHistoryRepository.findByMedicationAndDoseTime(
-                    medication.id,
-                    nextDose,
-                );
-
-            if (!existingRecord) {
-                await MedicationHistoryRepository.findOrCreate({
-                    where: {
-                        medicationid: medication.id,
-                        scheduleddate: nextDose,
-                    },
-                    defaults: {
-                        medicationid: medication.id,
-                        takendate: null,
-                        scheduleddate: nextDose,
-                        taken,
-                    },
-                });
-            }
-
-            const nextDoseTime = calculateNextSchedule(
-                medication.hournextdose,
-                medication.doseinterval.intervalinhours,
-                now,
-            );
-
-            if (
-                nextDoseTime.getTime() !==
-                new Date(medication.hournextdose).getTime()
-            ) {
-                await MedicationRepository.update(medication, {
-                    hournextdose: nextDoseTime,
-                });
-            }
         }
+    }
+
+    static async registerMissedDose(medication, now, taken = false) {
+        const nextDose = MedicationRepository.getNextDoseDate(medication, now);
+
+        if (!nextDose) return null;
+
+        const tolerance = calculateDoseTolerance(
+            medication.doseinterval.intervalinhours,
+        );
+
+        const diffMinutes = (now.getTime() - nextDose.getTime()) / (60 * 1000);
+
+        if (diffMinutes <= tolerance) return null;
+
+        const existingRecord =
+            await MedicationHistoryRepository.findByMedicationAndDoseTime(
+                medication.id,
+                nextDose,
+            );
+
+        if (!existingRecord) {
+            await MedicationHistoryRepository.findOrCreate({
+                where: {
+                    medicationid: medication.id,
+                    scheduleddate: nextDose,
+                },
+                defaults: {
+                    medicationid: medication.id,
+                    takendate: null,
+                    scheduleddate: nextDose,
+                    taken,
+                },
+            });
+        }
+
+        const nextDoseTime = calculateNextSchedule(
+            medication.hournextdose,
+            medication.doseinterval.intervalinhours,
+            now,
+        );
+
+        if (
+            nextDoseTime.getTime() !==
+            new Date(medication.hournextdose).getTime()
+        ) {
+            await MedicationRepository.update(medication, {
+                hournextdose: nextDoseTime,
+            });
+        }
+
+        return nextDoseTime;
     }
 }
