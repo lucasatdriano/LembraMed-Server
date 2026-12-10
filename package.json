@@ -37,6 +37,7 @@
         "eslint-plugin-react": "^7.37.4",
         "eslint-plugin-unused-imports": "^4.4.1",
         "globals": "^16.0.0",
-        "nodemon": "^3.1.9"
+        "nodemon": "^3.1.9",
+        "supabase": "^3.6.0"
     }
 }

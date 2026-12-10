@@ -1,7 +1,9 @@
 node_modules/
 
 .env
+.env.keys
 .env.local
+.env.*.local
 .env.development
 .env.production
 .env.test
@@ -25,4 +27,5 @@ Thumbs.db
 package-lock.json
 yarn.lock
 
+*/.temp
 temp/
